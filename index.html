@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BluetoothForge</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="hamburger" class="icon-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="drawer">☰</button>
+  <button id="backBtn" class="btn ghost small" aria-label="Go back to the previous view" disabled>← Back</button>
+  <img src="icon-192.png" alt="" class="logo">
+  <div class="titles"><h1>BluetoothForge</h1><p>Ubuntu Bluetooth manager by A.R.J</p></div>
+  <div class="top-actions">
+    <button id="refreshBtn" class="btn ghost">Refresh</button>
+    <span id="liveDot" class="live" role="status" aria-label="Bluetooth state loaded"></span>
+  </div>
+</header>
+
+<nav id="drawer" class="drawer" aria-label="Main navigation" hidden>
+  <div class="drawer-head"><span>BluetoothForge</span>
+    <button id="drawerClose" class="icon-btn" aria-label="Close navigation menu">✕</button></div>
+  <button class="nav-item" data-view="overview">Overview</button>
+  <button class="nav-item" data-view="devices">Devices</button>
+  <button class="nav-item" data-view="scan">Scan</button>
+  <button class="nav-item" data-view="guide">Guide</button>
+  <button class="nav-item" data-view="settings">Settings</button>
+  <button class="nav-item" data-view="pro">Pro &amp; Sponsor</button>
+  <p class="drawer-foot">FORGE · A.R.J<br><span id="sourceNote"></span></p>
+</nav>
+<div id="scrim" class="scrim" hidden></div>
+
+<main id="main" tabindex="-1">
+  <section id="view-overview" class="view">
+    <div id="unavailable" class="panel alert-panel" hidden></div>
+    <div class="cards" id="statCards"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Adapter</h2>
+        <div class="row-gap wrap">
+          <button class="btn ghost small" id="exportText">Export report (text)</button>
+          <button class="btn ghost small" id="exportJson">Export report (JSON)</button>
+        </div></div>
+      <div id="adapterBody"><p class="muted">Loading…</p></div>
+    </div>
+    <div class="panel"><h2>Radio switch (rfkill)</h2><div id="rfkillBody"><p class="muted">Loading…</p></div>
+      <p class="muted small">Blocking the radio drops every Bluetooth connection. Every change asks for
+        confirmation with the exact command first.</p></div>
+    <div class="panel"><div class="panel-head"><h2>Connected devices</h2>
+      <button class="btn ghost small" data-goto="devices">All devices</button></div>
+      <div id="connectedSummary"><p class="muted">Loading…</p></div></div>
+  </section>
+
+  <section id="view-devices" class="view" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Paired and known devices</h2><span class="muted" id="deviceCount"></span></div>
+      <div class="row-gap wrap">
+        <input id="deviceSearch" type="search" placeholder="Search name, address, or type" aria-label="Search devices">
+        <label class="sr" for="deviceFilter">Device filter</label>
+        <select id="deviceFilter" aria-label="Device filter">
+          <option value="all">All devices</option><option value="paired">Paired only</option>
+          <option value="connected">Connected only</option><option value="unpaired">Not paired</option>
+        </select>
+      </div>
+      <div id="deviceList"><p class="muted">Loading…</p></div>
+      <p class="muted small">Battery is shown only when a device reports it. Connect, pair, trust, and
+        remove always show an exact preview and ask for confirmation before anything runs. Device names
+        come from nearby radios and are treated as untrusted text.</p>
+    </div>
+  </section>
+
+  <section id="view-scan" class="view" hidden>
+    <div class="panel"><h2>Scan for devices</h2>
+      <p class="muted small">Discovery runs for a fixed, bounded time and can be cancelled at any moment.
+        Put the device in pairing mode first. Scanning changes nothing on this computer.</p>
+      <div class="row-gap wrap">
+        <label>Scan length
+          <select id="scanSeconds" aria-label="Scan length in seconds">
+            <option value="5">5 seconds</option><option value="10" selected>10 seconds</option>
+            <option value="15">15 seconds</option><option value="20">20 seconds</option>
+            <option value="30">30 seconds</option>
+          </select></label>
+        <button class="btn primary" id="scanBtn">Start scan</button>
+        <button class="btn danger" id="scanCancel" hidden>Cancel scan</button>
+        <span id="scanStatus" role="status"></span>
+      </div>
+      <div class="bar scan-bar" id="scanBar" hidden><i id="scanBarFill"></i></div>
+      <div id="scanResults"></div>
+    </div>
+  </section>
+
+  <section id="view-guide" class="view" hidden>
+    <div class="panel"><h2>Guide</h2><div id="guideBody"></div></div>
+  </section>
+
+  <section id="view-settings" class="view" hidden>
+    <div class="panel"><h2>Settings</h2>
+      <label class="check block"><input type="checkbox" id="optMotion"> Reduce motion</label>
+      <label class="check block"><input type="checkbox" id="optUnknown"> Show devices that only appear as an address (unknown name)</label>
+      <label class="check block">Default scan length
+        <select id="optScan" aria-label="Default scan length">
+          <option value="5">5 seconds</option><option value="10">10 seconds</option>
+          <option value="15">15 seconds</option><option value="20">20 seconds</option>
+          <option value="30">30 seconds</option>
+        </select></label>
+      <p class="muted small">Settings are stored only on this device. BluetoothForge works fully offline
+        and sends no data over the network.</p>
+      <button class="btn primary" id="saveSettings">Save settings</button>
+      <span id="settingsMsg" role="status"></span></div>
+  </section>
+
+  <section id="view-pro" class="view" hidden>
+    <div class="panel"><h2>Pro &amp; Sponsor</h2>
+      <p>BluetoothForge is fully usable in this release. A Pro tier and sponsorship path are planned
+        architecture only: there is no checkout, no wallet address, and nothing to pay here yet.</p>
+      <p class="muted">When A.R.J publishes official Pro or sponsor details, they will appear in an
+        update and in the project repository. Do not send payment to any address claiming to
+        represent BluetoothForge unless it is published there.</p>
+      <button class="btn ghost" id="githubBtn">Open A.R.J on GitHub</button></div>
+  </section>
+</main>
+
+<div id="confirmWrap" class="modal-wrap" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmEffect">
+    <h2 id="confirmTitle">Confirm</h2>
+    <p id="confirmEffect"></p>
+    <p class="muted small">Exact command that will run:</p>
+    <pre class="cmd" id="confirmCommand"></pre>
+    <div class="row-gap end wrap">
+      <button class="btn ghost" id="confirmCancel">Cancel</button>
+      <button class="btn primary" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
