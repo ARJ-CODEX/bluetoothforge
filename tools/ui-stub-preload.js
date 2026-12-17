@@ -3,20 +3,21 @@
    hostile device name that must render escaped, never as markup. */
 const { contextBridge } = require('electron');
 const hostile = '<script>alert(1)</script>';
+const LONG = 'X'.repeat(90); // overflow-audit hostile unbroken token
 const devices = [
   { mac: 'AA:BB:CC:DD:EE:01', name: 'Forge Headphones', type: 'Headphones', paired: true, connected: true, trusted: true, batteryPercent: 85, rssi: null },
-  { mac: 'AA:BB:CC:DD:EE:02', name: 'Forge Keyboard With A Very Long Name That Must Wrap Cleanly On Small Screens', type: 'Keyboard', paired: true, connected: false, trusted: false, batteryPercent: null, rssi: null },
+  { mac: 'AA:BB:CC:DD:EE:02', name: 'Forge Keyboard With A Very Long Name That Must Wrap Cleanly On Small Screens ' + LONG, type: 'Keyboard', paired: true, connected: false, trusted: false, batteryPercent: null, rssi: null },
   { mac: 'AA:BB:CC:DD:EE:03', name: hostile, type: 'Phone', paired: false, connected: false, trusted: false, batteryPercent: 12, rssi: -67 },
-  { mac: 'AA:BB:CC:DD:EE:04', name: 'Unknown device', type: 'Bluetooth device', paired: false, connected: false, trusted: false, batteryPercent: null, rssi: null },
+  { mac: 'AA:BB:CC:DD:EE:04', name: 'Unknown device ' + LONG, type: 'Bluetooth device ' + LONG, paired: false, connected: false, trusted: false, batteryPercent: 100, rssi: -123456 },
 ];
 let settings = { reducedMotion: false, showUnknown: true, scanSeconds: 10 };
 let scanCancelled = false;
 contextBridge.exposeInMainWorld('bluetoothForge', {
   snapshot: async () => ({
     at: Date.now(), available: true, unavailableReason: null,
-    adapter: { address: '00:1A:7D:DA:71:13', name: 'forge-workstation', alias: 'forge-workstation', powered: true, discoverable: false, pairable: true, discovering: false, uuidCount: 12 },
+    adapter: { address: '00:1A:7D:DA:71:13', name: 'forge-workstation-' + LONG, alias: 'forge-workstation-' + LONG, powered: true, discoverable: false, pairable: true, discovering: false, uuidCount: 123456789 },
     devices,
-    rfkill: [{ index: 0, name: 'hci0', type: 'bluetooth', softBlocked: false, hardBlocked: false }],
+    rfkill: [{ index: 123456, name: 'hci0-' + LONG, type: 'bluetooth', softBlocked: false, hardBlocked: false }],
     rfkillAvailable: true,
   }),
   settingsGet: async () => settings,

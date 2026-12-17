@@ -1,11 +1,11 @@
 # BluetoothForge User Guide
 
-Owner: A.R.J. FORGE brand. Version 1.0.0. This guide is also available inside the app (hamburger menu → Guide).
+Owner: A.R.J. FORGE brand. Version 1.0.1. This guide is also available inside the app (hamburger menu → Guide).
 
 ## Install and start
 
-- **AppImage:** make the file executable (`chmod +x BluetoothForge-1.0.0-linux-x86_64.AppImage`), then run it.
-- **Debian package:** `sudo apt install ./BluetoothForge-1.0.0-linux-amd64.deb`, then launch BluetoothForge from the applications menu.
+- **AppImage:** make the file executable (`chmod +x BluetoothForge-1.0.1-linux-x86_64.AppImage`), then run it.
+- **Debian package:** `sudo apt install ./BluetoothForge-1.0.1-linux-amd64.deb`, then launch BluetoothForge from the applications menu.
 - Verify downloads with `sha256sum -c SHA256SUMS.txt` before installing. Packages are unsigned; the checksums are the integrity check.
 - BluetoothForge needs the BlueZ tools (`bluetoothctl`, from the `bluez` package on Ubuntu) and `rfkill` for the radio switch. The Debian package lists both as dependencies.
 
@@ -56,3 +56,7 @@ Planned architecture only in this release: no checkout, no wallet address, and n
 - **A device will not connect:** charge it, wake it, disconnect it from other computers or phones first, then retry.
 - **Battery level missing:** many devices simply do not report battery level to Linux.
 - **Radio stays off after unblock:** a hardware switch or firmware setting is keeping it off (hard blocked).
+
+## Closing the app
+
+Closing BluetoothForge always asks first: choose Stay to keep using the app, or Exit to close it. If something could be lost or interrupted — for example a Bluetooth scan or device action that is still running — the dialog says exactly what will happen before you decide. Stay is the safe default. Cleanup runs only after you confirm Exit, so no helper processes, timers, or half-finished operations are left behind. Moving between views inside the app stays immediate unless unsaved data or a running operation would be affected.

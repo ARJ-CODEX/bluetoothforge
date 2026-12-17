@@ -2,8 +2,8 @@
 /* BluetoothForge in-app guide by A.R.J. Mirrors GUIDE.md. */
 window.BLUETOOTHFORGE_GUIDE = [
   ['Install and start',
-   'AppImage: make the file executable (chmod +x BluetoothForge-1.0.0-linux-x86_64.AppImage), then run it. ' +
-   'Debian package: sudo apt install ./BluetoothForge-1.0.0-linux-amd64.deb, then launch BluetoothForge from the applications menu. ' +
+   'AppImage: make the file executable (chmod +x BluetoothForge-1.0.1-linux-x86_64.AppImage), then run it. ' +
+   'Debian package: sudo apt install ./BluetoothForge-1.0.1-linux-amd64.deb, then launch BluetoothForge from the applications menu. ' +
    'Verify downloads with sha256sum -c SHA256SUMS.txt before installing. Packages are unsigned; the checksums are the integrity check. ' +
    'BluetoothForge needs the BlueZ tools (bluetoothctl, from the bluez package on Ubuntu) and rfkill for the radio switch.'],
   ['Overview',
@@ -47,4 +47,6 @@ window.BLUETOOTHFORGE_GUIDE = [
    'close, remove any old pairing on both sides, then scan and pair again. A device will not connect: charge it, ' +
    'wake it, disconnect it from other computers or phones first, then retry. Battery missing: many devices ' +
    'simply do not report battery level to Linux; BluetoothForge never invents a value.'],
+  ['Closing the app',
+   'Closing BluetoothForge always asks first: choose Stay to keep using the app, or Exit to close it. If something could be lost or interrupted — for example a Bluetooth scan or device action that is still running — the dialog says exactly what will happen before you decide. Stay is the safe default. Cleanup runs only after you confirm Exit, so no helper processes, timers, or half-finished operations are left behind. Moving between views inside the app stays immediate unless unsaved data or a running operation would be affected.'],
 ];

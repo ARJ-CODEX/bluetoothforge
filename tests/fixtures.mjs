@@ -123,9 +123,19 @@ export function makeMockRunner(overrides = {}) {
     if (verb === 'devices') {
       if (arg === 'Paired') return ok(DEVICES_PAIRED);
       if (arg === 'Connected') return ok(DEVICES_CONNECTED);
-      return ok(DEVICES);
+      // Removed devices disappear from the real list (read-back checks).
+      return ok(DEVICES.split('\n')
+        .filter(line => ![...state.removed].some(mac => line.includes(mac))).join('\n'));
     }
-    if (verb === 'info') return ok(infoByMac[arg] || `Device ${arg} (public)\n\tPaired: no\n\tConnected: no\n`);
+    if (verb === 'info') {
+      // Real bluetoothctl info reflects current state (read-back checks).
+      let text = infoByMac[arg] || `Device ${arg} (public)\n\tPaired: no\n\tTrusted: no\n\tConnected: no\n`;
+      const yn = v => (v ? 'yes' : 'no');
+      text = text.replace(/Connected: (yes|no)/, `Connected: ${yn(state.connected.has(arg))}`);
+      text = text.replace(/Paired: (yes|no)/, `Paired: ${yn(state.paired.has(arg))}`);
+      text = text.replace(/Trusted: (yes|no)/, `Trusted: ${yn(state.trusted.has(arg))}`);
+      return ok(text);
+    }
     if (verb === 'scan') {
       // Long-running until cancelled via the jobs registry, like the real tool.
       return new Promise(resolve => {

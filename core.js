@@ -76,6 +76,7 @@ function parseShow(text) {
    Deduplicated by MAC, capped. */
 function parseDeviceList(text) {
   const byMac = new Map();
+  let total = 0;
   if (typeof text !== 'string') return [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
@@ -86,13 +87,16 @@ function parseDeviceList(text) {
     const name = sanitizeName(m[2] || '');
     const prev = byMac.get(mac);
     if (!prev) {
+      total++;
       if (byMac.size >= MAX_DEVICES) continue;
       byMac.set(mac, { mac, name });
     } else if (prev.name === 'Unknown device' && name !== 'Unknown device') {
       prev.name = name;
     }
   }
-  return [...byMac.values()];
+  const out = [...byMac.values()];
+  out.truncated = total > out.length; out.total = total;
+  return out;
 }
 
 const ICON_TYPES = {
@@ -302,7 +306,7 @@ function validateSettings(input) {
 function buildReport(snapshot) {
   const snap = snapshot || {};
   return {
-    app: 'BluetoothForge', version: '1.0.0', owner: 'A.R.J',
+    app: 'BluetoothForge', version: '1.0.1', owner: 'A.R.J',
     generatedAt: new Date(snap.at || Date.now()).toISOString(),
     available: snap.available === true,
     unavailableReason: snap.unavailableReason || null,

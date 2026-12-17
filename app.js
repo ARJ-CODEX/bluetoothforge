@@ -60,6 +60,16 @@ function deviceActions(d) {
   return `<div class="row-gap wrap device-actions">${buttons.join('')}</div>`;
 }
 
+/* Bar widths are set through CSSOM, never inline style attributes:
+   the CSP is style-src 'self', which blocks inline width styles in markup
+   (the bar would render at full width), while CSSOM assignments apply. */
+function applyBarWidths() {
+  document.querySelectorAll('[data-bar-pct]').forEach(el => {
+    const pct = Math.max(0, Math.min(100, Number(el.dataset.barPct) || 0));
+    el.style.width = pct + '%';
+  });
+}
+
 function deviceCard(d, withActions = true) {
   const pills = [
     pill(d.type || 'Bluetooth device'),
@@ -70,7 +80,7 @@ function deviceCard(d, withActions = true) {
     d.rssi != null ? pill(`Signal ${d.rssi} dBm`) : '',
   ].filter(Boolean).join(' ');
   const batteryBar = d.batteryPercent != null
-    ? `<div class="bar ${d.batteryPercent <= 20 ? 'hot' : ''}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, d.batteryPercent))}%"></i></div>`
+    ? `<div class="bar ${d.batteryPercent <= 20 ? 'hot' : ''}" aria-hidden="true"><i data-bar-pct="${Math.max(0, Math.min(100, d.batteryPercent))}"></i></div>`
     : '';
   return `<div class="iface-card device-card">
     <div class="head"><span class="name">${esc(d.name)}</span><span class="addr">${esc(d.mac)}</span></div>
@@ -97,7 +107,8 @@ function render() {
   $('statCards').innerHTML = [
     ['Adapter', a ? (a.alias || a.name || 'Bluetooth') : 'None found', a ? (a.address || '') : ''],
     ['Powered', a ? boolText(a.powered) : 'Unknown', a ? `Discoverable ${boolText(a.discoverable).toLowerCase()}` : ''],
-    ['Paired devices', String(paired), `${devices.length} known`],
+    ['Paired devices', String(paired), `${devices.length} known` +
+      (snapshot.devicesTruncated ? ` (list truncated from ${snapshot.devicesTotal})` : '')],
     ['Connected', String(connected.length), connected.map(d => d.name).join(', ') || 'None connected'],
   ].map(([label, value, sub]) =>
     `<div class="card"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join('');
@@ -130,6 +141,7 @@ function render() {
     ? connected.map(d => deviceCard(d, false)).join('')
     : '<p class="muted">No devices are connected right now.</p>';
   renderDevices();
+  applyBarWidths();
 }
 
 function visibleDevices() {
@@ -151,6 +163,7 @@ function renderDevices() {
   $('deviceList').innerHTML = devices.length
     ? devices.map(d => deviceCard(d)).join('')
     : '<p class="muted">No devices match. Run a scan to discover nearby devices.</p>';
+  applyBarWidths();
 }
 
 async function refresh() {
@@ -177,10 +190,12 @@ async function requestAction(action, mac, name) {
 }
 function closeConfirm() { $('confirmWrap').hidden = true; pendingPlan = null; }
 async function confirmAction() {
-  if (!pendingPlan) return;
+  if (!pendingPlan || arjActionRunning) return;
   const token = pendingPlan.token;
   closeConfirm();
-  const result = await api.execute(token);
+  arjActionRunning = true;
+  let result;
+  try { result = await api.execute(token); } finally { arjActionRunning = false; }
   toast(result && result.ok ? (result.message || 'Done.') : ((result && result.error) || (result && result.message) || 'The action did not complete.'));
   await refresh();
 }
@@ -207,13 +222,15 @@ async function startScan() {
     } else {
       $('scanStatus').textContent = result.cancelled
         ? `Scan cancelled. ${result.devices.length} device(s) known.`
-        : `Scan finished. ${result.discoveredCount} device(s) seen during the scan, ${result.devices.length} known in total.`;
+        : `Scan finished. ${result.discoveredCount} device(s) seen during the scan, ${result.devices.length} known in total.` +
+          (result.devicesTruncated ? ` List truncated from ${result.devicesTotal}.` : '');
       const known = new Map(((snapshot && snapshot.devices) || []).map(d => [d.mac, d]));
       $('scanResults').innerHTML = result.devices.length
         ? result.devices.map(d => deviceCard(known.get(d.mac) || {
             ...d, type: 'Bluetooth device', paired: false, connected: false, trusted: false, batteryPercent: null, rssi: null,
           })).join('')
         : '<p class="muted">No devices were found. Put the device in pairing mode and scan again.</p>';
+      applyBarWidths();
     }
   } finally {
     clearInterval(scanTimer);
@@ -289,3 +306,20 @@ function init() {
   refresh();
 }
 document.addEventListener('DOMContentLoaded', init);
+
+/* Back/close law (2026-12-17): report unsaved/running state to the
+   main process, which asks Stay/Exit before the window closes. */
+let arjActionRunning = false;
+window.__arjCloseState = () => {
+  const details = [];
+  const running = !!scanJob || arjActionRunning;
+  if (scanJob) details.push('A Bluetooth scan is still running and will be stopped.');
+  if (arjActionRunning) details.push('A Bluetooth device action is still running and will be stopped.');
+  if (pendingPlan || !$('confirmWrap').hidden)
+    details.push('A previewed Bluetooth action has not been confirmed; exiting cancels it and changes nothing.');
+  if ($('optMotion').checked !== !!settings.reducedMotion ||
+      $('optUnknown').checked !== (settings.showUnknown !== false) ||
+      Number($('optScan').value) !== Number(settings.scanSeconds))
+    details.push('Settings changes have not been saved.');
+  return { dirty: details.length > 0 && !running, running, detail: details.join(' ') };
+};

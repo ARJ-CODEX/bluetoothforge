@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 — December 17, 2026
+
+- Back/close law: closing the window now asks Stay/Exit first (Stay is the default), with stronger wording naming anything unsaved or still running (a Bluetooth scan or device action that is still running). Cleanup runs only after Exit is confirmed, leaving no zombie or orphaned processes.
+- Internal navigation stays immediate unless unsaved data or a running operation would be affected.
+- Hardening in this build: Bluetooth commands now run in their own process group and are terminated as a group on timeout, cancel, or exit, so no helper process can hang or outlive the app; device battery bars now render at their true width under the strict content security policy; the settings file write can no longer be redirected through a planted symlink.
+- Permanent-test audit: Bluetooth actions and scans now run one at a time in the main process, every action is verified by reading the device/radio state back, and device-list caps report truncation.
+- Guide updated in the app and in GUIDE.md. Native Linux AppImage and `.deb` rebuilt, unsigned, with SHA256SUMS.
+
+
 ## 1.0.0
 
 - First release: adapter status, radio (rfkill) state and confirmed block/unblock, paired and known devices with type/connection/trust/battery-when-reported, bounded cancellable scanning, and connect/disconnect/pair/trust/untrust/remove with exact preview and single-use confirmation; text and JSON report export.

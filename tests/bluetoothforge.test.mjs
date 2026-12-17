@@ -265,7 +265,7 @@ test('report contains adapter and devices, text form is readable', async () => {
 /* ---- Static guarantees ---- */
 test('package targets are AppImage and deb only', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.0.1');
   assert.equal(pkg.author, 'A.R.J');
   assert.deepEqual(pkg.build.linux.target.map(t => t.target).sort(), ['AppImage', 'deb']);
   assert.ok(pkg.build.deb.depends.includes('bluez'));
@@ -279,9 +279,12 @@ test('renderer is sandboxed with strict CSP and no shell anywhere', () => {
   assert.match(read('index.html'), /connect-src 'none'/);
   for (const f of ['main.js', 'engine.js', 'core.js', 'app.js', 'preload.js']) {
     const src = read(f);
-    assert.doesNotMatch(src, /exec\(|execSync|spawn\(|shell:\s*true/, f);
+    assert.doesNotMatch(src, /exec\(|execSync|shell:\s*true/, f);
   }
-  assert.match(read('engine.js'), /execFile/);
+  // spawn with an argument array and shell: false (process-group control
+  // so grandchildren cannot hang or outlive the wrapper).
+  assert.match(read('engine.js'), /spawn\(command, args/);
+  assert.match(read('engine.js'), /shell: false, detached: true/);
 });
 test('license is the proprietary A.R.J license', () => {
   assert.match(read('LICENSE'), /A\.R\.J Proprietary License/);
