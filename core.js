@@ -306,7 +306,7 @@ function validateSettings(input) {
 function buildReport(snapshot) {
   const snap = snapshot || {};
   return {
-    app: 'BluetoothForge', version: '1.0.1', owner: 'A.R.J',
+    app: 'BluetoothForge', version: '1.0.2', owner: 'A.R.J',
     generatedAt: new Date(snap.at || Date.now()).toISOString(),
     available: snap.available === true,
     unavailableReason: snap.unavailableReason || null,

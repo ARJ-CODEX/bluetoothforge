@@ -265,7 +265,7 @@ test('report contains adapter and devices, text form is readable', async () => {
 /* ---- Static guarantees ---- */
 test('package targets are AppImage and deb only', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.0.1');
+  assert.equal(pkg.version, '1.0.2');
   assert.equal(pkg.author, 'A.R.J');
   assert.deepEqual(pkg.build.linux.target.map(t => t.target).sort(), ['AppImage', 'deb']);
   assert.ok(pkg.build.deb.depends.includes('bluez'));
